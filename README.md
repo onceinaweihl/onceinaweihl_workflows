@@ -210,7 +210,8 @@ chore:, docs:, refactor:   → kein Release
    macht den Check rot; für einen Fix, den Nutzer wirklich nicht bemerken,
    den PR mit `no-release-note` labeln und den Check neu starten
 4. Release PR mergen → release-please erstellt einen `v1.1.0`-Tag (Release Notes schon drin)
-5. Tag triggert den CD-Workflow → Build + Store Upload
+5. Tag triggert den CD-Workflow → Test-Gate (Format, Analyze, Trivy, ganze
+   Testsuite mit Coverage-Schwelle) → Build + Store Upload
 
 > Setup pro App: `template/.github/workflows/release-notes.yml` kopieren, das
 > Aggregations-Script `frontend/tool/aggregate_release_notes.dart` und die
@@ -229,11 +230,12 @@ chore:, docs:, refactor:   → kein Release
 
 ## Security Scanning
 
-Drei Layer, alle automatisch:
+Vier Layer, alle automatisch:
 
 1. **Lokaler Stop-Hook** (in `onceinaweihl/claude-plugins` → `trivy_secrets_on_stop.py`): blockt Secrets, bevor sie überhaupt committed werden. Läuft auf jedem Claude-Turn in Flutter-Projekten.
 2. **PR-Gate** (`reusable-ci.yml` → `security-scan` Job): Trivy fs-scan (vuln + secret + misconfig) auf jedem PR. HIGH/CRITICAL blockt den Merge. SARIF wird in den GitHub Security Tab geladen, sofern Code Scanning aktiv ist (private Repos ohne Advanced Security lehnen den Upload ab; der Job läuft trotzdem weiter).
-3. **Nightly Scan** (`reusable-security-nightly.yml`): täglich um 04:00 UTC gegen die frisch geladene Trivy-DB. Bei neuen Findings wird ein GitHub Issue geöffnet oder ein bestehendes aktualisiert — kein Build-Fail, damit ein nicht-fixbares Finding nicht permanent `main` rot färbt.
+3. **Release-Gate** (`reusable-cd.yml` → `test-gate` Job): derselbe Scan vor jedem Store-Upload. HIGH/CRITICAL mit verfügbarem Fix blockt den Release. Abschaltbar mit `security_enabled: false`, Schwelle über `security_severity`, wie beim PR-Gate.
+4. **Nightly Scan** (`reusable-security-nightly.yml`): täglich um 04:00 UTC gegen die frisch geladene Trivy-DB. Bei neuen Findings wird ein GitHub Issue geöffnet oder ein bestehendes aktualisiert — kein Build-Fail, damit ein nicht-fixbares Finding nicht permanent `main` rot färbt.
 
 ### PR-Gate konfigurieren
 

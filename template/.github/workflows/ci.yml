@@ -1,15 +1,19 @@
 name: CI — Pull Request Checks
 
+# The checks run on Renovate's pull requests and when started by hand, not on
+# every PR and push: day to day the local Claude Code gates cover a change,
+# and the CD workflow's test gate checks every release (README, "PR-Checks").
+# A Renovate PR is the one change no local gate saw.
+#
 # Docs-only changes skip CI. If a ruleset ever requires these checks, a
 # skipped workflow reports no status and the PR waits forever; then the
-# filter has to move into the reusable workflow.
+# filter has to move into the reusable workflow. The same holds for the `if`
+# below: a skipped caller job reports none of the reusable workflow's checks.
 on:
   pull_request:
     branches: [main, develop]
     paths-ignore: [docs/**, frontend/docs/**, "**/*.md"]
-  push:
-    branches: [develop]
-    paths-ignore: [docs/**, frontend/docs/**, "**/*.md"]
+  workflow_dispatch:
 
 # The Security Scan job uploads SARIF; a reusable workflow cannot ask for
 # more than its caller grants.
@@ -24,6 +28,7 @@ concurrency:
 
 jobs:
   ci:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'renovate/')
     uses: onceinaweihl/onceinaweihl_workflows/.github/workflows/reusable-ci.yml@v1.9.2
     with:
       # renovate: datasource=flutter-version depName=flutter

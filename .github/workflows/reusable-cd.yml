@@ -64,6 +64,17 @@ on:
         description: Workflow-ID in der codemagic.yaml des App-Repos.
         type: string
         default: ios-release
+      security_enabled:
+        description: >-
+          Trivy-Scan (vuln + secret + misconfig) im Test-Gate. Seit die
+          PR-Checks nur noch für Renovate und von Hand laufen, ist das Test-Gate
+          die einzige Stelle, an der Schwachstellen einen Release aufhalten.
+        type: boolean
+        default: true
+      security_severity:
+        description: Severity-Schwelle, die den Release blockiert (Komma-getrennt)
+        type: string
+        default: 'HIGH,CRITICAL'
       ruby_version:
         type: string
         default: '3.4.2'
@@ -103,6 +114,10 @@ jobs:
   # ─────────────────────────────────────────
   # 1. Test Gate
   # ─────────────────────────────────────────
+  # The last full check before the stores. The apps' PR checks run only on
+  # Renovate branches and by hand; day to day the local Claude Code gates
+  # cover a change. So this job checks what CI used to on every PR: format,
+  # analysis, known vulnerabilities, the whole suite and its coverage.
   test-gate:
     name: Test Gate
     runs-on: ubuntu-latest
@@ -110,6 +125,11 @@ jobs:
     defaults:
       run:
         working-directory: ${{ inputs.working_dir }}
+    env:
+      # Job-level env so the renovate regex manager (annotation directly
+      # above a `key: value` line) tracks it, as in reusable-ci.yml.
+      # renovate: datasource=github-releases depName=aquasecurity/trivy
+      TRIVY_VERSION: v0.74.0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -126,7 +146,37 @@ jobs:
           private-key: ${{ secrets.CORE_ACCESS_APP_KEY }}
 
       - run: flutter pub get
+
+      # Same rule as the Lint & Format job in reusable-ci.yml: the cheapest
+      # failure first.
+      - name: Dart format check
+        run: |
+          git ls-files '*.dart' | grep -v '\.g\.dart$' | xargs dart format --line-length 120 --output=none --set-exit-if-changed
+
       - run: flutter analyze --fatal-infos
+
+      # Same scan as the Security Scan job in reusable-ci.yml, after pub get
+      # so Trivy resolves the Dart lockfiles. A finding without an upstream
+      # fix does not block (ignore-unfixed); an accepted one goes into
+      # .trivyignore with its entry in docs/dependency-blockers.md.
+      # SHA-pinned per the March 2026 trivy-action supply-chain incident.
+      # renovate: action=aquasecurity/trivy-action
+      - name: Trivy (vuln + secret + misconfig)
+        if: inputs.security_enabled
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: ${{ inputs.working_dir }}
+          scanners: vuln,secret,misconfig
+          severity: ${{ inputs.security_severity }}
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+          version: ${{ env.TRIVY_VERSION }}
+        env:
+          # Trivy DB mirrored to GHCR; Docker Hub ratelimits bite us otherwise.
+          TRIVY_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-db
+          TRIVY_JAVA_DB_REPOSITORY: ghcr.io/aquasecurity/trivy-java-db
 
       - name: ObjectBox native library
         if: inputs.objectbox_c_version != ''

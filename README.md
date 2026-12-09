@@ -284,6 +284,19 @@ Eigene Referenzen (`setup-core-auth`, die Reusable Workflows in `template/`) sin
 
 ---
 
+## PR-Checks
+
+`template/.github/workflows/ci.yml` startet `reusable-ci.yml` nur noch für zwei Fälle:
+
+- **Renovate-PRs** (Branch `renovate/…`): die einzige Änderung, die kein lokales Gate gesehen hat.
+- **Hand-Start** über den Actions-Tab (`workflow_dispatch`), etwa vor einem riskanten Merge.
+
+Alle anderen PRs und Pushes prüfen die Claude-Code-Gates aus `onceinaweihl/claude-plugins` lokal: Analyze, Codegen, die Tests zu den Änderungen und Secrets bei jedem Turn, vor jedem Push Codegen und (außer unter Windows) Mutation. Jeder Release läuft außerdem durch das Test-Gate in `reusable-cd.yml`. Der Workflow startet auf jedem PR weiterhin, aber sein Job wird übersprungen und kostet keine Minuten. Die Jobs des Reusable Workflows melden dann gar keinen Status: Verlangt ein Ruleset einen davon, wartet der PR für immer, wie beim `paths-ignore`.
+
+Ein Push auf `develop` startet die Checks nicht mehr. Die Änderung ist dort schon als PR angekommen.
+
+Damit läuft auch der Security Scan aus `reusable-ci.yml` (PR-Gate unter „Security Scanning“) nur noch in diesen beiden Fällen.
+
 ## iOS in CI
 
 `reusable-ci.yml` baut kein iOS mehr; `run_ios_build` ist ohne Wirkung und bleibt nur, damit bestehende Caller nicht an einem unbekannten Input scheitern. Er fällt mit dem nächsten Major weg. iOS baut ausschließlich auf Codemagic: Releases über `reusable-cd.yml` (Schritt 7), ein Probebuild per Hand-Start in Codemagic auf dem Branch.

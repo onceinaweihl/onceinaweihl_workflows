@@ -74,7 +74,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter_version }}
           cache: true
@@ -106,7 +106,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter_version }}
           cache: true
@@ -142,7 +142,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter_version }}
           cache: true
@@ -250,7 +250,7 @@ jobs:
           java-version: '17'
           distribution: temurin
 
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter_version }}
           cache: true
@@ -299,7 +299,7 @@ jobs:
       # Generate the pubspec.lock + transitive lockfiles Trivy needs to
       # resolve Dart vulns. Doing this before the scan means findings
       # don't depend on whether Renovate has run on this branch yet.
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ inputs.flutter_version }}
           cache: true
@@ -340,7 +340,7 @@ jobs:
       - name: Upload SARIF to Security tab
         if: always()
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@1190a975f95ce23525efb6a3fc21ea29567c1b52 # v3.38.2
+        uses: github/codeql-action/upload-sarif@107d1bed955603d0450c957e04541fd3660ec063 # v3.39.7
         with:
           # trivy-action is a composite action: it ignores the job's
           # working-directory and writes into the workspace root.
